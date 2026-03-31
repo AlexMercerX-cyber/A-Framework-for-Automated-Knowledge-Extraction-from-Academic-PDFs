@@ -1,0 +1,44 @@
+# ============================================
+# ScholarPipe - Docker Compose
+# ============================================
+
+version: "3.9"
+
+services:
+  # ── Main Application ─────────────────────────────────────────
+  scholarpipe:
+    build: .
+    container_name: scholarpipe
+    ports:
+      - "8000:8000"   # FastAPI
+      - "8501:8501"   # Streamlit
+    volumes:
+      - ./data:/app/data
+      - ./.env:/app/.env:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    depends_on:
+      grobid:
+        condition: service_healthy
+        required: false
+
+  # ── Grobid (Optional - Academic PDF Parser) ──────────────────
+  grobid:
+    image: lfoppiano/grobid:0.8.0
+    container_name: scholarpipe-grobid
+    ports:
+      - "8070:8070"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8070/api/isalive"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+    profiles:
+      - grobid
+
+volumes:
+  data:
+    driver: local
